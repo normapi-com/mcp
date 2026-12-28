@@ -1,6 +1,8 @@
 # @normapi/mcp
 
 [![NormAPI MCP connector](https://glama.ai/mcp/connectors/com.normapi/mcp/badges/score.svg)](https://glama.ai/mcp/connectors/com.normapi/mcp)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-normapi-com-mcp-f20151d1/badge.svg)](https://www.tensorblock.co/mcp/servers/github-normapi-com-mcp-f20151d1)
+
 
 MCP server for German and French e-invoices. Validate, generate and read **XRechnung**
 (UBL, CII), **ZUGFeRD / Factur-X**, French **EN 16931** and **Peppol BIS Billing 3.0**
