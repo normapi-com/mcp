@@ -28,23 +28,44 @@ const vatCategory = z
 
 const address = z
   .object({
-    street: z.string().max(200).exactOptional().describe('BT-35 / BT-50 / BT-75'),
+    street: z.string().max(200).exactOptional().describe('BT-35 / BT-50 / BT-64 / BT-75'),
     city: z
       .string()
-      .min(1)
       .max(100)
-      .describe('BT-37 / BT-52 / BT-77, mandatory (BR-DE-3, BR-DE-8, BR-DE-10)'),
+      .exactOptional()
+      .describe(
+        'BT-37 / BT-52 / BT-66 / BT-77. XRechnung requires it on the seller and the buyer (BR-DE-3, BR-DE-8)',
+      ),
     postcode: z
       .string()
-      .min(1)
       .max(20)
-      .describe('BT-38 / BT-53 / BT-78, mandatory (BR-DE-4, BR-DE-9, BR-DE-11)'),
+      .exactOptional()
+      .describe(
+        'BT-38 / BT-53 / BT-67 / BT-78. XRechnung requires it on the seller and the buyer (BR-DE-4, BR-DE-9)',
+      ),
     country: z
       .string()
       .regex(/^[A-Z]{2}$/)
-      .describe('BT-40 / BT-55 / BT-80, ISO 3166-1 alpha-2, e.g. DE'),
+      .describe('BT-40 / BT-55 / BT-69 / BT-80, ISO 3166-1 alpha-2, e.g. DE'),
+    line2: z
+      .string()
+      .max(200)
+      .exactOptional()
+      .describe(
+        'BT-36 / BT-51 / BT-65 / BT-76, a second address line: a building, a floor',
+      ),
+    line3: z
+      .string()
+      .max(200)
+      .exactOptional()
+      .describe('BT-162 / BT-163 / BT-164 / BT-165, a third address line'),
+    countrySubdivision: z
+      .string()
+      .max(100)
+      .exactOptional()
+      .describe('BT-39 / BT-54 / BT-68 / BT-79, a region or state, e.g. Bayern'),
   })
-  .describe('BG-5 / BG-8 / BG-15')
+  .describe('BG-5 / BG-8 / BG-12 / BG-15. EN 16931 requires only the country.')
 
 const deliverTo = z
   .object({
@@ -90,6 +111,17 @@ const contact = z
     'BG-6. XRechnung requires all three on the seller (BR-DE-2, BR-DE-5 to 7); EN 16931 none.',
   )
 
+const identifier = z
+  .object({
+    id: z.string().min(1).max(100).describe('BT-29'),
+    scheme: z
+      .string()
+      .regex(/^[0-9]{4}$/)
+      .exactOptional()
+      .describe('BT-29-1, ISO 6523 ICD: 0088 for a GLN'),
+  })
+  .describe("One more of the seller's identifiers")
+
 const party = z.object({
   name: z.string().min(1).max(200).describe('BT-27 / BT-44, the legal name'),
   identifier: z
@@ -98,6 +130,13 @@ const party = z.object({
     .exactOptional()
     .describe(
       'BT-29 / BT-46. A seller without a VAT id repeats its tax number here: BT-32 alone satisfies BR-DE-16 but not BR-CO-26.',
+    ),
+  identifierScheme: z
+    .string()
+    .regex(/^[0-9]{4}$/)
+    .exactOptional()
+    .describe(
+      'BT-29-1 / BT-46-1, ISO 6523 ICD of identifier: 0009 for a French SIRET, 0088 for a GLN. Only with an identifier; under profile france an identifier needs it (BR-FR-CO-10), except a public invoice’s SIRET, which gets 0009. Never 0231: france.singleTaxablePerson writes that one',
     ),
   vatId: z.string().max(30).exactOptional().describe('BT-31 / BT-48, e.g. DE123456789'),
   taxNumber: z
@@ -110,13 +149,15 @@ const party = z.object({
     .max(254)
     .exactOptional()
     .describe(
-      'BT-34 / BT-49, an email address unless a scheme says otherwise. XRechnung requires both (PEPPOL-EN16931-R020 seller, R010 buyer); EN 16931 neither.',
+      'BT-34 / BT-49, an email address unless a scheme says otherwise. XRechnung requires both (PEPPOL-EN16931-R020 seller, R010 buyer); EN 16931 neither. Profile france requires both (BR-FR-13 seller, BR-FR-12 buyer) and fills in a French business buyer’s from its SIREN (scheme 0225). Profile peppol requires both, each with a scheme from Peppol’s list (PEPPOL-EN16931-R020 seller, R010 buyer).',
     ),
   electronicAddressScheme: z
     .string()
     .regex(/^[0-9A-Z]{2,10}$/)
     .exactOptional()
-    .describe('EAS code for the electronic address; EM (email) when absent'),
+    .describe(
+      'EAS code for the electronic address; EM (email) when absent, except under profile peppol, which needs one from Peppol’s list, e.g. 0088 for a GLN or 9930 for a German VAT number',
+    ),
   address,
   contact: contact.exactOptional(),
   tradingName: z
@@ -144,6 +185,13 @@ const party = z.object({
     .exactOptional()
     .describe(
       'BT-33, seller only: what company law wants on business letters beyond the name, e.g. "Sitz Berlin, Amtsgericht Charlottenburg · Geschäftsführer: Maria Muster" (§ 35a GmbHG)',
+    ),
+  additionalIdentifiers: z
+    .array(identifier)
+    .max(10)
+    .exactOptional()
+    .describe(
+      "Seller only: the seller's further identifiers (BT-29 repeats), after identifier. A buyer has one (BT-46): refused on the buyer",
     ),
 })
 
@@ -217,9 +265,60 @@ const payment = z
       .describe('BT-86, the payee bank'),
     card: card.exactOptional(),
     directDebit: directDebit.exactOptional(),
+    additionalAccounts: z
+      .array(
+        z
+          .object({
+            iban: z.string().min(1).max(34).describe('BT-84'),
+            accountName: z.string().max(200).exactOptional().describe('BT-85'),
+            bic: z
+              .string()
+              .regex(/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/)
+              .exactOptional()
+              .describe('BT-86'),
+          })
+          .describe('BG-17, one more account the payer may pay into'),
+      )
+      .max(10)
+      .exactOptional()
+      .describe('Further payee accounts, under the same meansCode'),
   })
   .describe(
     'BG-16 and the group its code calls for: BG-17 transfer, BG-18 card, BG-19 direct debit',
+  )
+
+const payee = z
+  .object({
+    name: z.string().min(1).max(200).describe('BT-59'),
+    identifier: z.string().max(100).exactOptional().describe('BT-60'),
+    identifierScheme: z
+      .string()
+      .regex(/^[0-9]{4}$/)
+      .exactOptional()
+      .describe('BT-60-1, ISO 6523 ICD of identifier: 0088 for a GLN'),
+    registrationId: z
+      .string()
+      .max(100)
+      .exactOptional()
+      .describe('BT-61, the register entry'),
+    registrationIdScheme: z
+      .string()
+      .regex(/^[0-9]{4}$/)
+      .exactOptional()
+      .describe('BT-61-1, ISO 6523 ICD of registrationId'),
+  })
+  .describe(
+    'BG-10, who receives the payment when it is not the seller, e.g. a factoring company',
+  )
+
+const taxRepresentative = z
+  .object({
+    name: z.string().min(1).max(200).describe('BT-62'),
+    vatId: z.string().min(1).max(30).describe('BT-63'),
+    address: address.describe('BG-12'),
+  })
+  .describe(
+    "BG-11, the seller's tax representative. Not with france.singleTaxablePerson, which takes the same place",
   )
 
 const adjustment = {
@@ -306,7 +405,7 @@ const line = z.object({
     .regex(/^[0-9A-Z]{1,8}$/)
     .describe('BT-130, UN/ECE Rec 20: C62 piece, HUR hour, DAY day, KGM kilogram …'),
   unitPrice: decimal(
-    'BT-146, net, up to four decimals; per baseQuantity units when one is given',
+    'BT-146, net, up to six decimals; per baseQuantity units when one is given',
   ),
   vatCategory,
   vatRate: decimal('BT-152, percent; required for category S').exactOptional(),
@@ -345,12 +444,143 @@ const line = z.object({
     .exactOptional()
     .describe('BT-157-1, ISO 6523 ICD of standardItemId; 0160 (GTIN) when absent'),
   listPrice: decimal(
-    'BT-148, the price before the price discount, at least unitPrice; the discount (BT-147) is listPrice − unitPrice',
+    'BT-148, the price before the price discount, at least unitPrice, up to six decimals; the discount (BT-147) is listPrice − unitPrice',
   ).exactOptional(),
   baseQuantity: decimal(
     'BT-149, how many units unitPrice and listPrice are for, e.g. 100 for a price per hundred; 1 when absent',
   ).exactOptional(),
+  attributes: z
+    .array(
+      z
+        .object({
+          name: z.string().min(1).max(200).describe('BT-160, e.g. Colour'),
+          value: z.string().min(1).max(500).describe('BT-161, e.g. Blue'),
+        })
+        .describe('BG-32, one attribute of the item'),
+    )
+    .max(50)
+    .exactOptional(),
+  originCountry: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .exactOptional()
+    .describe('BT-159, where the item comes from, ISO 3166-1 alpha-2'),
+  classifications: z
+    .array(
+      z
+        .object({
+          code: z.string().min(1).max(100).describe('BT-158'),
+          scheme: z
+            .string()
+            .regex(/^[A-Z0-9]{1,3}$/)
+            .describe('BT-158-1, UNTDID 7143: TST UNSPSC, IB ISBN, HS customs tariff'),
+          version: z
+            .string()
+            .max(35)
+            .exactOptional()
+            .describe("BT-158-2, the scheme's version"),
+        })
+        .describe('The item in one classification scheme'),
+    )
+    .max(10)
+    .exactOptional(),
+  netAmount: decimal(
+    "BT-131 as the seller states it, two decimals at most, written in place of quantity × unitPrice ÷ baseQuantity less the line's allowances plus its charges, and summed into the totals. Only to keep another program's line net; XRechnung warns beyond 0.02 of difference from the line's own figures (PEPPOL-EN16931-R120) and refuses nothing for it",
+  ).exactOptional(),
 })
+
+const statedVat = z
+  .object({
+    category: vatCategory.describe('BT-118 of the VAT group this states'),
+    rate: decimal('BT-119 of the group, percent; 20 and 20.00 are one rate'),
+    vatAmount: decimal(
+      'BT-117, the VAT you charged on this group, two decimals at most. Within 1.00 of the computed amount and with its sign; 0 for Z, E, AE, K, G and O',
+    ),
+  })
+  .describe('The VAT charged on one VAT category and rate')
+
+/**
+ * What only France asks: the backend's France record (France.java), described
+ * from @normapi/client's FranceInput for an agent that writes one.
+ */
+const france = z
+  .object({
+    recipient: z
+      .enum(['business', 'abroad', 'consumer', 'public'])
+      .describe(
+        "Who the invoice is for: business, a business in France (note BAR B2B; the buyer's SIREN is required); abroad, a business outside France (B2BINT; the only one for categories K and G); consumer, a private person (B2C); public, a French public buyer, whose invoices go through Chorus Pro (note ADN B2G; SIREN and SIRET required)",
+      ),
+    operation: z
+      .enum(['goods', 'services', 'mixed'])
+      .describe(
+        'What is invoiced, the letter of BT-23: goods B, services S, mixed M (goods and services not incidental to one another)',
+      ),
+    stage: z
+      .enum(['standard', 'paid', 'final'])
+      .exactOptional()
+      .describe(
+        'The digit of BT-23: standard 1 (when absent); paid 2, already paid, with dueDate the payment date and prepaidAmount the whole total (BR-FR-CO-09); final 4, the invoice after a prepayment',
+      ),
+    vatOnDebits: z
+      .boolean()
+      .exactOptional()
+      .describe(
+        'The option to pay VAT on debits (BT-8), which concerns services: refused with operation goods. False when absent',
+      ),
+    vatFranchise: z
+      .boolean()
+      .exactOptional()
+      .describe(
+        'The seller charges no VAT (franchise en base, CGI 293 B): every line, allowance and charge in category E. False when absent',
+      ),
+    discountTerms: z
+      .string()
+      .max(500)
+      .exactOptional()
+      .describe(
+        'The early-payment discount, or its absence, in words (note AAB). Absent: the note says there is none',
+      ),
+    latePenalty: z
+      .string()
+      .max(500)
+      .exactOptional()
+      .describe(
+        'The late-payment penalty rate in words (note PMD). Absent: the legal rate',
+      ),
+    recoveryFee: z
+      .string()
+      .max(500)
+      .exactOptional()
+      .describe('The fixed recovery fee in words (note PMT). Absent: EUR 40 (D441-5)'),
+    serviceCode: z
+      .string()
+      .max(100)
+      .regex(/^[A-Za-z0-9._-]+$/)
+      .exactOptional()
+      .describe(
+        "A public buyer's code service (BT-46, scheme 0224), which Chorus Pro may require. CII only: refused with ubl and zugferd",
+      ),
+    singleTaxablePerson: z
+      .object({
+        memberId: z
+          .string()
+          .min(1)
+          .describe("The seller's identifier as a member, 9 digits (BT-29, scheme 0231)"),
+        name: z.string().min(1).max(200).describe('BT-62'),
+        vatId: z.string().min(1).describe('BT-63'),
+        address: address.describe('BG-12'),
+      })
+      .exactOptional()
+      .describe('The single taxable person (assujetti unique) the seller is a member of'),
+    billingAddress: address
+      .exactOptional()
+      .describe(
+        "Where the buyer is billed, when not at its own address (L441-9). On the PDF's page only: EN 16931 has no term for it",
+      ),
+  })
+  .describe(
+    "What only France asks: required with profile france, refused with any other. The rest is in the usual fields: the SIREN is registrationId with registrationIdScheme 0002, the SIRET identifier with identifierScheme 0009, a public buyer's engagement number orderReference.",
+  )
 
 export const invoiceSchema = z.object({
   invoiceNumber: z.string().min(1).max(100).describe('BT-1'),
@@ -390,6 +620,13 @@ export const invoiceSchema = z.object({
     .string()
     .regex(/^[A-Z]{3}$/)
     .describe('BT-5, ISO 4217, e.g. EUR'),
+  taxCurrency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .exactOptional()
+    .describe(
+      'BT-6, ISO 4217: the currency the VAT is accounted in, when it differs from currency. Only with vatTotalInTaxCurrency (BR-53). Under profile france it must be EUR, and is filled in as EUR when left out for an invoice in another currency (BR-FR-CO-12)',
+    ),
   buyerReference: z
     .string()
     .max(200)
@@ -402,6 +639,31 @@ export const invoiceSchema = z.object({
     .max(100)
     .exactOptional()
     .describe("BT-13, the buyer's purchase order number"),
+  salesOrderReference: z
+    .string()
+    .max(100)
+    .exactOptional()
+    .describe("BT-14, the seller's own order number, e.g. the order confirmation"),
+  tenderReference: z
+    .string()
+    .max(100)
+    .exactOptional()
+    .describe('BT-17, the tender or lot the invoice belongs to'),
+  invoicedObject: z
+    .string()
+    .max(100)
+    .exactOptional()
+    .describe('BT-18, what is billed by its number, e.g. a meter or a subscription'),
+  invoicedObjectScheme: z
+    .string()
+    .regex(/^[A-Z0-9]{1,3}$/)
+    .exactOptional()
+    .describe('BT-18-1, UNTDID 1153 code of invoicedObject. Only with invoicedObject'),
+  buyerAccountingReference: z
+    .string()
+    .max(100)
+    .exactOptional()
+    .describe('BT-19, where the buyer books the invoice, e.g. a cost centre'),
   contractReference: z.string().max(100).exactOptional().describe('BT-12'),
   projectReference: z.string().max(100).exactOptional().describe('BT-11'),
   despatchAdviceReference: z
@@ -410,12 +672,44 @@ export const invoiceSchema = z.object({
     .exactOptional()
     .describe('BT-16, the delivery note (Lieferschein) number'),
   attachments: z.array(attachment).max(20).exactOptional().describe('BG-24'),
-  note: z.string().max(1000).exactOptional().describe('BT-22'),
+  note: z
+    .string()
+    .max(1000)
+    .exactOptional()
+    .describe(
+      'BT-22, the first note, which has no subject code; a note with one goes in notes',
+    ),
+  notes: z
+    .array(
+      z
+        .object({
+          text: z.string().min(1).max(1000).describe('BT-22'),
+          subjectCode: z
+            .string()
+            .regex(/^[A-Z]{3}$/)
+            .exactOptional()
+            .describe(
+              'BT-21, UNTDID 4451: AAI general information, REG regulatory, ABL legal',
+            ),
+        })
+        .describe('BG-1, one note'),
+    )
+    .max(50)
+    .exactOptional()
+    .describe(
+      'Further notes after note, each with what it is about. Under profile france not with PMT, PMD, AAB, BAR, ADN or TXD: france writes those',
+    ),
   seller: party.describe(
     'BG-4. Needs a VAT id or tax number (BR-DE-16); XRechnung also a contact (BR-DE-2).',
   ),
   buyer: party.describe('BG-7'),
-  payment,
+  payee: payee.exactOptional(),
+  taxRepresentative: taxRepresentative.exactOptional(),
+  payment: payment
+    .exactOptional()
+    .describe(
+      'BG-16 and the group its code calls for. Required under XRechnung (BR-DE-1); an EN 16931 invoice may leave it out',
+    ),
   paymentTerms: z.string().max(1000).exactOptional().describe('BT-20'),
   allowances: z.array(allowanceCharge).max(100).exactOptional().describe('BG-20'),
   charges: z
@@ -426,11 +720,22 @@ export const invoiceSchema = z.object({
   prepaidAmount: decimal(
     'BT-113, already paid; the amount due is the total less this',
   ).exactOptional(),
+  vatTotalInTaxCurrency: decimal(
+    'BT-111, the VAT total in taxCurrency, two decimals. You state it from the day’s exchange rate; it is not computed. Under profile france, an invoice not in EUR needs it',
+  ).exactOptional(),
   lines: z
     .array(line)
     .min(1)
     .max(500)
     .describe('BG-25. Totals are computed server-side in decimal arithmetic.'),
+  france: france.exactOptional(),
+  vatBreakdown: z
+    .array(statedVat)
+    .max(100)
+    .exactOptional()
+    .describe(
+      'The VAT you charged per category and rate, in place of the computed round2(taxable × rate). For a shop whose prices include VAT and whose cents differ from that computation. Every entry needs a line, allowance or charge in its group; a group without an entry keeps the computed amount',
+    ),
 })
 
 export type InvoiceData = z.infer<typeof invoiceSchema>

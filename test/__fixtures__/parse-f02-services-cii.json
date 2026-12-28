@@ -1,0 +1,173 @@
+{
+  "syntax" : "cii",
+  "documentKind" : "invoice",
+  "source" : {
+    "kind" : "xml",
+    "attachment" : null
+  },
+  "specificationId" : "urn:cen.eu:en16931:2017",
+  "businessProcess" : "S1",
+  "profile" : "france",
+  "invoice" : {
+    "invoiceNumber" : "F2026-0002",
+    "issueDate" : "2026-11-03",
+    "typeCode" : "380",
+    "precedingInvoices" : [ ],
+    "dueDate" : "2026-12-03",
+    "deliveryDate" : "2026-10-31",
+    "deliverTo" : null,
+    "invoicePeriod" : {
+      "startDate" : "2026-10-01",
+      "endDate" : "2026-10-31"
+    },
+    "currency" : "EUR",
+    "buyerReference" : null,
+    "orderReference" : null,
+    "contractReference" : null,
+    "projectReference" : null,
+    "despatchAdviceReference" : null,
+    "attachments" : [ ],
+    "note" : null,
+    "seller" : {
+      "name" : "Atelier Exemple SAS",
+      "identifier" : null,
+      "vatId" : "FR88100000009",
+      "taxNumber" : null,
+      "electronicAddress" : "facturation@atelier-exemple.example",
+      "electronicAddressScheme" : "EM",
+      "address" : {
+        "street" : "12 rue des Tanneurs",
+        "city" : "Lyon",
+        "postcode" : "69002",
+        "country" : "FR"
+      },
+      "contact" : null,
+      "tradingName" : null,
+      "registrationId" : "100000009",
+      "registrationIdScheme" : "0002",
+      "legalInformation" : "SAS au capital de 40 000 EUR, RCS Lyon 100 000 009"
+    },
+    "buyer" : {
+      "name" : "Maison Exemple SARL",
+      "identifier" : null,
+      "vatId" : "FR37200000008",
+      "taxNumber" : null,
+      "electronicAddress" : "200000008",
+      "electronicAddressScheme" : "0225",
+      "address" : {
+        "street" : "55 avenue de la République",
+        "city" : "Nantes",
+        "postcode" : "44000",
+        "country" : "FR"
+      },
+      "contact" : null,
+      "tradingName" : null,
+      "registrationId" : "200000008",
+      "registrationIdScheme" : "0002",
+      "legalInformation" : null
+    },
+    "payment" : {
+      "meansCode" : "58",
+      "iban" : "FR2012542547256985425874698",
+      "reference" : "F2026-0002",
+      "meansText" : null,
+      "accountName" : "Atelier Exemple SAS",
+      "bic" : "EXMPFRPP",
+      "card" : null,
+      "directDebit" : null
+    },
+    "paymentTerms" : "Paiement à 30 jours par virement.",
+    "allowances" : [ ],
+    "charges" : [ ],
+    "prepaidAmount" : null,
+    "lines" : [ {
+      "id" : "1",
+      "name" : "Conseil en aménagement d'atelier",
+      "description" : "Octobre 2026",
+      "quantity" : 18,
+      "unit" : "HUR",
+      "unitPrice" : 85.00,
+      "vatCategory" : "S",
+      "vatRate" : 20,
+      "vatExemptionReason" : null,
+      "allowances" : [ ],
+      "charges" : [ ],
+      "period" : null,
+      "orderLineReference" : null,
+      "note" : null,
+      "sellerItemId" : null,
+      "buyerItemId" : null,
+      "standardItemId" : null,
+      "standardItemIdScheme" : null,
+      "listPrice" : null,
+      "baseQuantity" : null
+    }, {
+      "id" : "2",
+      "name" : "Rapport de synthèse",
+      "description" : null,
+      "quantity" : 1,
+      "unit" : "C62",
+      "unitPrice" : 320.00,
+      "vatCategory" : "S",
+      "vatRate" : 20,
+      "vatExemptionReason" : null,
+      "allowances" : [ ],
+      "charges" : [ ],
+      "period" : null,
+      "orderLineReference" : null,
+      "note" : null,
+      "sellerItemId" : null,
+      "buyerItemId" : null,
+      "standardItemId" : null,
+      "standardItemIdScheme" : null,
+      "listPrice" : null,
+      "baseQuantity" : null
+    } ],
+    "france" : {
+      "recipient" : "business",
+      "operation" : "services",
+      "stage" : "standard",
+      "vatOnDebits" : false,
+      "vatFranchise" : false,
+      "discountTerms" : "Escompte de 2 % pour tout paiement sous 8 jours.",
+      "latePenalty" : "Pénalités de retard : taux de refinancement de la BCE majoré de 10 points",
+      "recoveryFee" : "Indemnité forfaitaire pour frais de recouvrement en cas de retard de paiement : 40 €"
+    }
+  },
+  "stated" : {
+    "lineTotal" : "1850.00",
+    "allowanceTotal" : null,
+    "chargeTotal" : null,
+    "netTotal" : "1850.00",
+    "vatTotal" : "370.00",
+    "vatAccountingCurrency" : null,
+    "vatTotalInAccountingCurrency" : null,
+    "grossTotal" : "2220.00",
+    "prepaidAmount" : null,
+    "roundingAmount" : null,
+    "amountDue" : "2220.00",
+    "vatBreakdown" : [ {
+      "category" : "S",
+      "rate" : "20.00",
+      "taxableAmount" : "1850.00",
+      "vatAmount" : "370.00",
+      "exemptionReason" : null,
+      "exemptionReasonCode" : null
+    } ],
+    "lines" : [ {
+      "netAmount" : "1530.00",
+      "priceDiscount" : null,
+      "allowances" : [ ],
+      "charges" : [ ]
+    }, {
+      "netAmount" : "320.00",
+      "priceDiscount" : null,
+      "allowances" : [ ],
+      "charges" : [ ]
+    } ],
+    "allowances" : [ ],
+    "charges" : [ ]
+  },
+  "notMapped" : [ ],
+  "validation" : null
+}
